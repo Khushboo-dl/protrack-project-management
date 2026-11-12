@@ -10,7 +10,9 @@ export async function connectDatabase() {
  console.log('MongoDB URI loaded:', Boolean(env.mongoUri))
 console.log('Attempting MongoDB connection...')
 
-await mongoose.connect(env.mongoUri)
+await mongoose.connect(env.mongoUri, {
+  serverSelectionTimeoutMS: 10000
+})
 
 console.log('MongoDB connection established!')
   return mongoose.connection
