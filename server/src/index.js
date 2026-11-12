@@ -2,6 +2,8 @@ import app from './app.js'
 import { env } from './config/env.js'
 import { connectDatabase } from './config/database.js'
 
+console.log('ProTrack index.js is running!')
+
 const startServer = async () => {
   try {
     await connectDatabase()
