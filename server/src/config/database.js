@@ -7,6 +7,11 @@ export async function connectDatabase() {
     throw new Error('MONGODB_URI is not set. Add it to server/.env before connecting.')
   }
 
-  await mongoose.connect(env.mongoUri)
+ console.log('MongoDB URI loaded:', Boolean(env.mongoUri))
+console.log('Attempting MongoDB connection...')
+
+await mongoose.connect(env.mongoUri)
+
+console.log('MongoDB connection established!')
   return mongoose.connection
 }
