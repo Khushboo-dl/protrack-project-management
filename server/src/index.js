@@ -7,7 +7,7 @@ console.log('ProTrack index.js is running!')
 const startServer = async () => {
   console.log('startServer function called!') 
   try {
-    await connectDatabase()
+    await connectDatabase() 
 
     console.log('MongoDB connected successfully!')
 
