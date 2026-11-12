@@ -15,8 +15,17 @@ const startServer = async () => {
       console.log(`ProTrack API listening on http://localhost:${env.port}`)
     })
   } catch (error) {
-    console.error('Failed to start server:', error)
-    process.exit(1)
+    console.error('Failed to start server:', error.message)
+
+if (error.reason?.servers) {
+  for (const [address, server] of error.reason.servers) {
+    console.log('Server:', address)
+    console.log('Error:', server.error?.message || 'No details')
+    console.log('Error code:', server.error?.code)
+  }
+}
+
+process.exit(1)
   }
 }
 
