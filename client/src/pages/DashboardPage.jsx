@@ -5,15 +5,50 @@ import StatCard from '../components/ui/StatCard.jsx'
 import Card from '../components/ui/Card.jsx'
 import ProjectCard from '../components/projects/ProjectCard.jsx'
 import EmptyState from '../components/ui/EmptyState.jsx'
-import { sampleProjects, sampleTasks } from '../data/sampleData.js'
+import { useEffect, useState } from 'react'
+import { fetchProjects, fetchTasks } from '../lib/api.js'
 import { computeProjectStats, getUpcomingTasks } from '../utils/stats.js'
 import { formatDate } from '../utils/dates.js'
 import { TaskStatusBadge } from '../components/ui/MetaBadges.jsx'
 
 export default function DashboardPage() {
-  const stats = computeProjectStats(sampleProjects, sampleTasks)
-  const activeProjects = sampleProjects.filter((project) => project.status === 'active').slice(0, 3)
-  const upcomingTasks = getUpcomingTasks(sampleTasks, 5)
+  
+  const [projects, setProjects] = useState([])
+const [tasks, setTasks] = useState([])
+const [loading, setLoading] = useState(true)
+const [error, setError] = useState('')
+
+useEffect(() => {
+  async function loadDashboardData() {
+    try {
+      setLoading(true)
+
+      const [projectsData, tasksData] = await Promise.all([
+        fetchProjects(),
+        fetchTasks(),
+      ])
+
+      setProjects(projectsData)
+      setTasks(tasksData)
+      setError('')
+    } catch (err) {
+      console.error(err)
+      setError('Unable to load dashboard data.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  loadDashboardData()
+}, [])
+
+const stats = computeProjectStats(projects, tasks)
+
+const activeProjects = projects
+  .filter((project) => project.status === 'active')
+  .slice(0, 3)
+
+const upcomingTasks = getUpcomingTasks(tasks, 5) 
 
   return (
     <div className="space-y-8">
@@ -21,6 +56,13 @@ export default function DashboardPage() {
         title="Dashboard"
         description="An overview of your projects, tasks, and deadlines."
       />
+
+      {loading ? (
+  <p className="text-sm text-zinc-500">Loading dashboard...</p>
+) : error ? (
+  <p className="text-sm text-red-600">{error}</p>
+) : ( 
+  <>
 
       <section aria-label="Key statistics" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Active projects" value={stats.activeCount} hint={`${stats.totalProjects} total`} icon={FolderKanban} />
@@ -72,6 +114,8 @@ export default function DashboardPage() {
           </Card>
         </section>
       </div>
+      </>
+      )}
     </div>
   )
 }

@@ -1,8 +1,9 @@
 import PageHeader from '../components/ui/PageHeader.jsx'
+import { useEffect, useState } from 'react'
+import { fetchProjects, fetchTasks } from '../lib/api.js'
 import Card from '../components/ui/Card.jsx'
 import ProgressBar from '../components/ui/ProgressBar.jsx'
 import StatCard from '../components/ui/StatCard.jsx'
-import { sampleProjects, sampleTasks } from '../data/sampleData.js'
 import { computeProjectStats } from '../utils/stats.js'
 import { PRIORITY, TASK_STATUS } from '../utils/constants.js'
 import { CheckCircle2, Gauge, TriangleAlert, FolderKanban } from 'lucide-react'
@@ -24,24 +25,66 @@ function countBy(items, key) {
 }
 
 export default function AnalyticsPage() {
-  const stats = computeProjectStats(sampleProjects, sampleTasks)
-  const completionRate = sampleTasks.length
-    ? Math.round((sampleTasks.filter((task) => task.status === 'done').length / sampleTasks.length) * 100)
-    : 0
-  const openHighPriority = sampleTasks.filter((task) => task.status !== 'done' && task.priority === 'high').length
+  const [projects, setProjects] = useState([])
+const [tasks, setTasks] = useState([])
+const [loading, setLoading] = useState(true)
+const [error, setError] = useState('')
 
-  const statusCounts = countBy(sampleTasks, 'status')
-  const openTasks = sampleTasks.filter((task) => task.status !== 'done')
-  const priorityCounts = countBy(openTasks, 'priority')
-  const ringOffset = RING_CIRCUMFERENCE * (1 - completionRate / 100)
+useEffect(() => {
+  async function loadAnalyticsData() {
+    try {
+      setLoading(true)
+
+      const [projectsData, tasksData] = await Promise.all([
+        fetchProjects(),
+        fetchTasks(),
+      ])
+
+      setProjects(projectsData)
+      setTasks(tasksData)
+      setError('')
+    } catch (err) {
+      console.error(err)
+      setError('Unable to load analytics data.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  loadAnalyticsData()
+}, [])
+
+const stats = computeProjectStats(projects, tasks)
+
+const completionRate = tasks.length
+  ? Math.round(
+      (tasks.filter((task) => task.status === 'done').length / tasks.length) * 100
+    )
+  : 0
+
+const openHighPriority = tasks.filter(
+  (task) => task.status !== 'done' && task.priority === 'high'
+).length
+
+const statusCounts = countBy(tasks, 'status')
+const openTasks = tasks.filter((task) => task.status !== 'done')
+const priorityCounts = countBy(openTasks, 'priority')
+const ringOffset = RING_CIRCUMFERENCE * (1 - completionRate / 100)
+ 
 
   return (
     <div className="space-y-8">
       <PageHeader title="Analytics" description="How your projects and tasks are progressing." />
 
+      {loading ? (
+  <p className="text-sm text-zinc-500">Loading analytics...</p>
+) : error ? (
+  <p className="text-sm text-red-600">{error}</p>
+) : (
+  <>
       <section aria-label="Analytics summary" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Average progress" value={`${stats.averageProgress}%`} hint="Across all projects" icon={Gauge} />
-        <StatCard label="Task completion" value={`${completionRate}%`} hint={`${statusCounts.done ?? 0} of ${sampleTasks.length} tasks`} icon={CheckCircle2} />
+        <StatCard label="Task completion" value={`${completionRate}%`} hint={`${statusCounts.done ?? 0} of ${tasks.length} tasks`} icon={CheckCircle2} />
         <StatCard label="Open high priority" value={openHighPriority} hint="Tasks needing attention" icon={TriangleAlert} />
         <StatCard label="Completed projects" value={stats.completedCount} hint={`of ${stats.totalProjects} projects`} icon={FolderKanban} />
       </section>
@@ -53,7 +96,7 @@ export default function AnalyticsPage() {
             <p className="text-sm text-zinc-500">Percent complete for each project.</p>
           </div>
           <ul className="space-y-5">
-            {sampleProjects.map((project) => (
+            {projects.map((project) => (
               <li key={project.id}>
                 <div className="mb-2 flex items-center justify-between text-sm">
                   <span className="font-medium text-zinc-800">{project.name}</span>
@@ -87,20 +130,20 @@ export default function AnalyticsPage() {
               {completionRate}%
             </span>
           </div>
-          <p className="text-sm text-zinc-500">{sampleTasks.length - (statusCounts.done ?? 0)} tasks remaining</p>
+          <p className="text-sm text-zinc-500">{tasks.length - (statusCounts.done ?? 0)} tasks remaining</p>
         </Card>
 
         <Card className="space-y-5 lg:col-span-2">
           <div>
             <h2 className="text-base font-semibold text-zinc-900">Tasks by status</h2>
-            <p className="text-sm text-zinc-500">Distribution of all {sampleTasks.length} tasks.</p>
+            <p className="text-sm text-zinc-500">Distribution of all {tasks.length} tasks.</p>
           </div>
           <div className="flex h-3 w-full overflow-hidden rounded-full bg-zinc-100" role="img" aria-label="Task status distribution">
             {Object.keys(TASK_STATUS).map((status) => (
               <div
                 key={status}
                 className={`h-full transition-[width] duration-500 ${STATUS_SEGMENT_COLORS[status]}`}
-                style={{ width: `${((statusCounts[status] ?? 0) / sampleTasks.length) * 100}%` }}
+                style={{ width: `${((statusCounts[status] ?? 0) / tasks.length) * 100}%` }}
               />
             ))}
           </div>
@@ -139,6 +182,8 @@ export default function AnalyticsPage() {
           </ul>
         </Card>
       </div>
+        </>
+)}
     </div>
   )
 }

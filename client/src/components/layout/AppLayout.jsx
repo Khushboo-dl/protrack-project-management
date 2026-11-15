@@ -1,10 +1,17 @@
-import { Outlet, useLocation } from 'react-router-dom'
+import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useEffect, useState } from 'react'
-import { Info, Menu } from 'lucide-react'
+import {  LogOut, Menu } from 'lucide-react'
 import Sidebar, { NAV_ITEMS } from './Sidebar.jsx'
 
 export default function AppLayout() {
   const [isNavOpen, setIsNavOpen] = useState(false)
+    const navigate = useNavigate()
+
+  const handleLogout = () => {
+    localStorage.removeItem('protrack_token')
+    localStorage.removeItem('protrack_user')
+    navigate('/login', { replace: true })
+  }
   const location = useLocation()
   const currentPage = NAV_ITEMS.find((item) => location.pathname.startsWith(item.to))
 
@@ -29,10 +36,18 @@ export default function AppLayout() {
             </button>
             <p className="text-sm font-medium text-zinc-900">{currentPage?.label ?? 'ProTrack'}</p>
           </div>
-          <span className="hidden items-center gap-1.5 rounded-full bg-warning-50 px-3 py-1 text-xs font-medium text-warning-700 ring-1 ring-inset ring-amber-200 sm:inline-flex">
-            <Info size={13} strokeWidth={2} aria-hidden="true" />
-            Sample data, not saved
-          </span>
+          <div className="flex items-center gap-3">
+
+
+  <button
+    type="button"
+    onClick={handleLogout}
+    className="inline-flex items-center gap-2 rounded-lg border border-zinc-200 px-3 py-2 text-sm font-medium text-zinc-700 transition hover:bg-zinc-100"
+  >
+    <LogOut size={16} />
+    Logout
+  </button>
+</div>
         </header>
 
         <main className="px-4 py-6 sm:px-6 lg:px-8 lg:py-8">

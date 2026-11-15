@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import PageHeader from '../components/ui/PageHeader.jsx'
 import Button from '../components/ui/Button.jsx'
 import Card from '../components/ui/Card.jsx'
-import { sampleProjects, sampleTasks } from '../data/sampleData.js'
+import { fetchProjects, fetchTasks } from '../lib/api.js'
 import { addDays, toISODate } from '../utils/dates.js'
 import { PRIORITY } from '../utils/constants.js'
 
@@ -16,18 +16,32 @@ function buildMonthGrid(viewDate) {
   return Array.from({ length: 42 }, (_, index) => addDays(gridStart, index))
 }
 
-function buildEventsByDate() {
+function buildEventsByDate(projects, tasks) {
   const events = {}
+
   const add = (iso, event) => {
+    if (!iso) return
     events[iso] = [...(events[iso] ?? []), event]
   }
 
-  sampleProjects.forEach((project) => {
-    add(project.deadline, { id: `project-${project.id}`, label: project.name, kind: 'project', priority: project.priority })
+  projects.forEach((project) => {
+    add(project.deadline, {
+      id: `project-${project.id}`,
+      label: project.name,
+      kind: 'project',
+      priority: project.priority,
+    })
   })
-  sampleTasks.forEach((task) => {
-    add(task.dueDate, { id: task.id, label: task.title, kind: task.status === 'done' ? 'done' : 'task', priority: task.priority })
+
+  tasks.forEach((task) => {
+    add(task.dueDate, {
+      id: task.id,
+      label: task.title,
+      kind: task.status === 'done' ? 'done' : 'task',
+      priority: task.priority,
+    })
   })
+
   return events
 }
 
@@ -42,9 +56,40 @@ export default function CalendarPage() {
     const now = new Date()
     return new Date(now.getFullYear(), now.getMonth(), 1)
   })
+  const [projects, setProjects] = useState([])
+const [tasks, setTasks] = useState([])
+const [loading, setLoading] = useState(true)
+const [error, setError] = useState('')
+
+useEffect(() => {
+  async function loadCalendarData() {
+    try {
+      setLoading(true)
+
+      const [projectsData, tasksData] = await Promise.all([
+        fetchProjects(),
+        fetchTasks(),
+      ])
+
+      setProjects(projectsData)
+      setTasks(tasksData)
+      setError('')
+    } catch (err) {
+      console.error(err)
+      setError('Unable to load calendar data.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  loadCalendarData()
+}, []) 
 
   const days = useMemo(() => buildMonthGrid(viewDate), [viewDate])
-  const eventsByDate = useMemo(() => buildEventsByDate(), [])
+ const eventsByDate = useMemo(
+  () => buildEventsByDate(projects, tasks),
+  [projects, tasks],
+)
   const todayISO = toISODate(new Date())
   const monthLabel = viewDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
 
@@ -71,6 +116,12 @@ export default function CalendarPage() {
         <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm border border-zinc-300 bg-white" aria-hidden="true" />Task due</span>
         <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm bg-zinc-200" aria-hidden="true" />Completed task</span>
       </div>
+
+      {loading ? (
+  <p className="text-sm text-zinc-500">Loading calendar...</p>
+) : error ? (
+  <p className="text-sm text-red-600">{error}</p>
+) : (
 
       <Card className="overflow-hidden p-0">
         <div className="grid grid-cols-7 border-b border-zinc-200 bg-zinc-50">
@@ -126,6 +177,7 @@ export default function CalendarPage() {
           })}
         </div>
       </Card>
+      )}
 
 
     </div>
