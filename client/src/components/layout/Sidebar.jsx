@@ -71,9 +71,26 @@ export default function Sidebar({ isOpen, onClose }) {
         </nav>
 
         <div className="border-t border-zinc-200 p-4">
-          <p className="text-xs text-zinc-500">Preview mode</p>
-          <p className="truncate text-sm font-medium text-zinc-800">Sign-in not connected yet</p>
+  {(() => {
+    const user = JSON.parse(localStorage.getItem('protrack_user') || '{}')
+
+    return (
+      <div className="flex items-center gap-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent-100 text-sm font-semibold text-accent-700">
+          {user.name?.charAt(0)?.toUpperCase() || 'U'}
         </div>
+
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold text-zinc-900">
+            {user.name || 'User'}
+          </p>
+          <p className="truncate text-xs text-zinc-500">
+            {user.email || ''}
+          </p>
+           </div>
+           </div>
+         )})()}
+         </div>
       </aside>
     </>
   )

@@ -71,8 +71,8 @@ const upcomingTasks = getUpcomingTasks(tasks, 5)
         <StatCard label="Upcoming deadlines" value={upcomingTasks.length} hint="Next five tasks" icon={Clock} />
       </section>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <section aria-labelledby="active-projects-heading" className="space-y-4 lg:col-span-2">
+      <div className="space-y-8">
+        <section aria-labelledby="active-projects-heading" className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 id="active-projects-heading" className="text-base font-semibold text-zinc-900">Active projects</h2>
             <Link to="/projects" className="inline-flex items-center gap-1 text-sm font-medium text-accent-600 hover:text-accent-700">
