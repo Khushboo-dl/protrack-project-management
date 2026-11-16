@@ -11,7 +11,7 @@ import SettingsPage from './pages/SettingsPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
-import ProtectedRoute from './components/auth/ProtectedRoute.jsx'
+import ProtectedRoute from './components/auth/Protectedroute.jsx'
 
 export default function App() {
   return (
